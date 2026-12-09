@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Інтерактивний тренажер: «Об’єкти, Класи, Події» — 10 клас НУШ</title>
+  <!-- Підключення Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Підключення шрифту Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Базові налаштування типографіки та світлого освітнього інтерфейсу */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    code, pre, .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Акуратна підсвітка коду Python у світлій освітній темі */
+    .code-block {
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-size: 0.875rem;
+      line-height: 1.65;
+      color: #1e293b;
+    }
+
+    .kw { color: #7c3aed; font-weight: 600; }     /* ключові слова: class, def, return, if, for */
+    .fn { color: #0369a1; font-weight: 600; }     /* імена функцій/методів */
+    .cls { color: #0f766e; font-weight: 600; }    /* імена класів та вбудованих сутностей */
+    .str { color: #15803d; }                      /* рядки */
+    .cm { color: #64748b; font-style: italic; }    /* коментарі */
+    .num { color: #b45309; }                     /* числа */
+    .self-kw { color: #be123c; font-weight: 500; } /* self */
+
+    /* Плавне розкриття додаткових блоків */
+    .collapse-panel {
+      transition: all 0.2s ease;
+    }
+
+    /* Приховування скролбару у горизонтальній навігації на мобільних пристроях */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Верхня панель заголовка та загального прогресу -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 mb-1.5">
+            <span>Інформатика • 10 клас НУШ • Основний рівень</span>
+            <span>•</span>
+            <span>Python &amp; tkinter</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            Інтерактивний тренажер: «Об’єкти, Класи, Події»
+          </h1>
+        </div>
+
+        <!-- Індикатор прогресу та кнопка скидання -->
+        <div class="flex items-center justify-between md:justify-end gap-4">
+          <div class="w-44 sm:w-56">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
+              <span>Виконано задач</span>
+              <span id="progressText" class="text-sky-700">0 / 7 (0%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-600 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <button
+            id="resetProgressBtn"
+            type="button"
+            class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-white text-slate-700 border border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 active:scale-[0.99] transition cursor-pointer"
+            title="Скинути всі відповіді, самооцінювання та прогрес"
+          >
+            Скинути прогрес
+          </button>
+        </div>
+      </div>
+
+      <!-- Навігація між 7 задачами та панеллю самооцінювання -->
+      <nav aria-label="Навігація по задачах тренажера" class="mt-4 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="taskNav"></nav>
+    </div>
+  </header>
+
+  <!-- Основний робочий простір -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div id="appContainer"></div>
+  </main>
+
+  <!-- Підсумок курсу / Футер -->
+  <footer class="bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-slate-500">
+      <span>Навчальний тренажер з ООП у Python (класи, об’єкти, методи, події, tkinter).</span>
+      <span>10 клас НУШ • Основний рівень</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Дані 7 компетентнісних задач за темою «Об’єкти, Класи, Події» (10 клас НУШ).
+     * Кожна задача містить:
+     * - умову та компетентнісну ситуацію;
+     * - інтерактивне завдання (одиночний вибір, упорядкування кроків або зіставлення/розкладання);
+     * - блоки «Пояснення та теорія», «Покроковий розв’язок» (з кодом Python) та «Самоперевірка».
+     */
+    const TASKS = [
+      {
+        id: 1,
+        shortTitle: "Задача 1",
+        skillTag: "Клас vs Об’єкт • __init__ • Атрибути",
+        title: "«Креслення» та «готовий будинок» у шкільному проєкті",
+        situation:
+          "Ви з командою створюєте програму обліку успішності в класі. Однокласник каже: «Ми вже створили учня Івана і поставили йому оцінку 11, тож нам більше не потрібен опис класу». Поясніть помилку та спроєктуйте модель учня.",
+        question:
+          "Оберіть найточніше пояснення, чому опис класу необхідний, навіть якщо перший об’єкт уже створено:",
+        interactiveType: "choice",
+        options: [
+          {
+            id: "a",
+            text: "Клас — це «креслення» або шаблон зі спільними атрибутами й методами, за яким зручно створювати інших учнів (Марію, Олега) і задавати їхній стан у __init__."
+          },
+          {
+            id: "b",
+            text: "У Python неможливо змінювати оцінки без повторного оголошення класу щоразу після додавання нового балу."
+          },
+          {
+            id: "c",
+            text: "Клас потрібен лише для запуску графічного вікна tkinter, а звичайні змінні працюють швидше без класів."
+          }
+        ],
+        correctOption: "a",
+        feedbackCorrect:
+          "Вірно! Клас задає єдиний шаблон (атрибути та методи), а конструктор __init__ ініціалізує початковий стан кожного нового об’єкта.",
+        feedbackWrong:
+          "Спробуйте ще раз. Подумайте, що станеться, коли в програмі з’являться інші учні з такими самими властивостями й діями.",
+        theory:
+          "У парадигмі ООП <strong>клас</strong> визначає спільні характеристики (властивості / атрибути) та поведінку (методи) для майбутніх сутностей, а <strong>об’єкт (екземпляр)</strong> — це конкретний представник класу з власними значеннями атрибутів. Магічний метод <code>__init__(self, ...)</code> автоматично викликається під час створення нового об’єкта та записує початкові дані через <code>self</code>.",
+        solutionSteps: [
+          "<strong>Крок 1 (Розрізняємо клас і об’єкт):</strong> <code>Student</code> — це «креслення» учня, а <code>ivan</code> — конкретний «готовий будинок» (екземпляр).",
+          "<strong>Крок 2 (Визначаємо атрибути):</strong> у конструкторі <code>__init__</code> зберігаємо ім’я (<code>name</code>), клас (<code>grade_level</code>) та список оцінок (<code>marks</code>).",
+          "<strong>Крок 3 (Описуємо метод):</strong> додаємо метод <code>add_mark(self, mark)</code>, який змінює стан списку оцінок конкретного учня.",
+          "<strong>Крок 4 (Створюємо екземпляри):</strong> на основі одного класу можна легко створити скільки завгодно учнів із власними даними."
+        ],
+        code: `<span class="kw">class</span> <span class="cls">Student</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="self-kw">self</span>, name, grade_level):
+        <span class="cm"># Атрибути конкретного екземпляра учня</span>
+        <span class="self-kw">self</span>.name = name
+        <span class="self-kw">self</span>.grade_level = grade_level
+        <span class="self-kw">self</span>.marks = []
+
+    <span class="kw">def</span> <span class="fn">add_mark</span>(<span class="self-kw">self</span>, mark):
+        <span class="cm"># Метод змінює стан об’єкта</span>
+        <span class="self-kw">self</span>.marks.append(mark)
+
+ivan = <span class="cls">Student</span>(<span class="str">"Іван"</span>, <span class="str">"10-А"</span>)
+ivan.add_mark(<span class="num">11</span>)
+
+maria = <span class="cls">Student</span>(<span class="str">"Марія"</span>, <span class="str">"10-А"</span>)
+maria.add_mark(<span class="num">12</span>)`,
+        selfCheckQuestion: "Питання для самоперевірки: Що є «кресленням», а що — «екземпляром» у коді вище?",
+        selfCheckAnswer:
+          "<strong>Відповідь:</strong> <code>Student</code> — це клас («креслення»), а <code>ivan</code> та <code>maria</code> — це об’єкти (екземпляри класу), кожен зі своїм власним списком оцінок."
+      },
+      {
+        id: 2,
+        shortTitle: "Задача 2",
+        skillTag: "4 кроки проєктування ООП",
+        title: "Чотири кроки проєктування гри «Розумний світ тварин»",
+        situation:
+          "Ви проєктуєте міні-симулятор «Віртуальний улюбленець», де тварини мають енергію, настрій та реагують на дії гравця й зміну часу доби. З чого починати роботу ще до написання коду?",
+        question:
+          "Розташуйте 4 етапи проєктування ООП-програми у правильній послідовності (від 1-го до 4-го):",
+        interactiveType: "order",
+        orderItems: [
+          { id: "step1", label: "Виявлення об’єктів (визначаємо сутності програми, наприклад Pet)" },
+          { id: "step2", label: "Опис властивостей (характеристики: ім’я, рівень енергії, настрій)" },
+          { id: "step3", label: "Визначення методів (дії об’єкта: eat(), sleep(), play())" },
+          { id: "step4", label: "Програмування обробки подій (реакція на клік кнопки чи зміну стану)" }
+        ],
+        correctOrder: ["step1", "step2", "step3", "step4"],
+        feedbackCorrect:
+          "Чудово! Саме так вибудовується логіка проєктування: спочатку «хто/що» (об’єкти), потім «який» (властивості), далі «що вміє» (методи) і нарешті «як реагує на події».",
+        feedbackWrong:
+          "Майже! Перевірте порядок: спочатку ми визначаємо об’єкти та їхні властивості, потім методи (дії), і лише наприкінці пов’язуємо поведінку з подіями.",
+        theory:
+          "Під час проєктування ООП-програми доцільно рухатися послідовно за <strong>чотирма кроками</strong>: 1) виявлення об’єктів; 2) опис властивостей; 3) визначення методів; 4) програмування обробки подій. Такий підхід допомагає спочатку продумати структуру моделі, а потім «оживити» її реакціями на події.",
+        solutionSteps: [
+          "<strong>Крок 1 — Виявлення об’єктів:</strong> визначаємо головний об’єкт симулятора — віртуальну тварину (<code>Pet</code>).",
+          "<strong>Крок 2 — Опис властивостей:</strong> задаємо атрибути стану — ім’я (<code>name</code>), енергію (<code>energy</code>) та настрій (<code>mood</code>).",
+          "<strong>Крок 3 — Визначення методів:</strong> описуємо дії, які змінюють стан тварини — <code>eat()</code> та <code>sleep()</code>.",
+          "<strong>Крок 4 — Програмування обробки подій:</strong> прив’язуємо виклик методів до подій (наприклад, натискання кнопки «Погодувати» або події «Настала ніч»)."
+        ],
+        code: `<span class="kw">class</span> <span class="cls">Pet</span>:
+    <span class="cm"># Крок 2: опис властивостей в __init__</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="self-kw">self</span>, name, energy=<span class="num">50</span>):
+        <span class="self-kw">self</span>.name = name
+        <span class="self-kw">self</span>.energy = energy
+
+    <span class="cm"># Крок 3: визначення методів</span>
+    <span class="kw">def</span> <span class="fn">eat</span>(<span class="self-kw">self</span>):
+        <span class="self-kw">self</span>.energy = <span class="fn">min</span>(<span class="num">100</span>, <span class="self-kw">self</span>.energy + <span class="num">20</span>)
+
+    <span class="kw">def</span> <span class="fn">sleep</span>(<span class="self-kw">self</span>):
+        <span class="self-kw">self</span>.energy = <span class="fn">min</span>(<span class="num">100</span>, <span class="self-kw">self</span>.energy + <span class="num">30</span>)
+
+<span class="cm"># Крок 1: створення об’єкта</span>
+cat = <span class="cls">Pet</span>(<span class="str">"Мурчик"</span>, energy=<span class="num">40</span>)
+<span class="cm"># Крок 4: реакція на подію (наприклад, натискання кнопки «Погодувати»)</span>
+cat.eat()`,
+        selfCheckQuestion: "Питання для самоперевірки: Який крок іде одразу після визначення методів об’єкта?",
+        selfCheckAnswer:
+          "<strong>Відповідь:</strong> 4-й крок — програмування обробки подій (зв’язування дій/методів із подіями користувача чи системи)."
+      },
+      {
+        id: 3,
+        shortTitle: "Задача 3",
+        skillTag: "Лінгвістична аналогія • Подія та обробник",
+        title: "Лінгвістична аналогія в аналізі задачі «Автомобіль»",
+        situation:
+          "У тексті технічного завдання сказано: «Червоний автомобіль розганяється, коли водій натискає педаль газу». Розкладіть елементи цього речення за моделлю ООП.",
+        question:
+          "Зіставте кожен елемент речення з відповідним поняттям ООП та подійно-орієнтованого підходу:",
+        interactiveType: "match",
+        matchPairs: [
+          {
+            id: "car",
+            prompt: "«автомобіль»",
+            options: ["Об’єкт (іменник)", "Властивість (прикметник)", "Подія (причина / сигнал)", "Метод-обробник (реакція / наслідок)"],
+            correct: "Об’єкт (іменник)"
+          },
+          {
+            id: "red",
+            prompt: "«червоний»",
+            options: ["Об’єкт (іменник)", "Властивість (прикметник)", "Подія (причина / сигнал)", "Метод-обробник (реакція / наслідок)"],
+            correct: "Властивість (прикметник)"
+          },
+          {
+            id: "pedal",
+            prompt: "«водій натискає педаль газу»",
+            options: ["Об’єкт (іменник)", "Властивість (прикметник)", "Подія (причина / сигнал)", "Метод-обробник (реакція / наслідок)"],
+            correct: "Подія (причина / сигнал)"
+          },
+          {
+            id: "accelerate",
+            prompt: "«розганяється»",
+            options: ["Об’єкт (іменник)", "Властивість (прикметник)", "Подія (причина / сигнал)", "Метод-обробник (реакція / наслідок)"],
+            correct: "Метод-обробник (реакція / наслідок)"
+          }
+        ],
+        feedbackCorrect:
+          "Точне влучання! Лінгвістична аналогія допомагає швидко виділяти сутності, їхні властивості, події-сигнали та методи-реакції з текстового опису задачі.",
+        feedbackWrong:
+          "Перевірте кожне зіставлення: що позначає предмет, що — його ознаку, що є сигналом-причиною, а що — дією у відповідь?",
+        theory:
+          "Під час аналізу умови задачі зручно застосовувати лінгвістичну аналогію: <strong>об’єкт</strong> часто відповідає іменнику, <strong>властивість</strong> — прикметнику або характеристиці, <strong>метод</strong> — дієслову/дії. У подіях простежується причинно-наслідковий зв’язок: <strong>подія</strong> — це сигнал або зміна стану (причина), а <strong>обробник події</strong> — дія/метод у відповідь (наслідок).",
+        solutionSteps: [
+          "<strong>Крок 1 (Об’єкт):</strong> іменник «автомобіль» — сутність, яку моделюємо (клас <code>Car</code>, екземпляр <code>car</code>).",
+          "<strong>Крок 2 (Властивість):</strong> прикметник «червоний» — атрибут кольору (<code>color = \"червоний\"</code>).",
+          "<strong>Крок 3 (Подія):</strong> «водій натискає педаль газу» — сигнал/причина, на яку реагує система.",
+          "<strong>Крок 4 (Метод-обробник):</strong> «розганяється» — дія у відповідь (метод <code>accelerate()</code>), що збільшує швидкість."
+        ],
+        code: `<span class="kw">class</span> <span class="cls">Car</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="self-kw">self</span>, color, speed=<span class="num">0</span>):
+        <span class="self-kw">self</span>.color = color   <span class="cm"># властивість («червоний»)</span>
+        <span class="self-kw">self</span>.speed = speed
+
+    <span class="kw">def</span> <span class="fn">accelerate</span>(<span class="self-kw">self</span>, event=<span class="self-kw">None</span>):
+        <span class="cm"># метод-обробник («розганяється» у відповідь на подію)</span>
+        <span class="self-kw">self</span>.speed += <span class="num">15</span>
+        <span class="fn">print</span>(<span class="str">f"Автомобіль ({self.color}) розігнався до {self.speed} км/год"</span>)
+
+car = <span class="cls">Car</span>(<span class="str">"червоний"</span>)
+<span class="cm"># Подія: натискання педалі газу / клавіші викликає обробник</span>
+car.accelerate()`,
+        selfCheckQuestion: "Питання для самоперевірки: До якої категорії ООП у цій фразі належить слово «червоний»?",
+        selfCheckAnswer:
+          "<strong>Відповідь:</strong> Це значення властивості (атрибута) об’єкта, наприклад <code>color = \"червоний\"</code>."
+      },
+      {
+        id: 4,
+        shortTitle: "Задача 4",
+        skillTag: "tkinter • Button • command=handler",
+        title: "Віджет кнопки та обробник події в tkinter",
+        situation:
+          "Вам потрібно створити вікно програми з кнопкою «Завершити зміну», яка при натисканні викликає функцію або метод збереження звіту.",
+        question:
+          "Як правильно передати функцію-обробник <code>save_shift</code> у параметр <code>command</code> віджета <code>Button</code> у <code>tkinter</code>?",
+        interactiveType: "choice",
+        options: [
+          {
+            id: "a",
+            text: "Button(root, text=\"Завершити зміну\", command=save_shift) — передаємо посилання на функцію БЕЗ круглих дужок"
+          },
+          {
+            id: "b",
+            text: "Button(root, text=\"Завершити зміну\", command=save_shift()) — обов’язково з круглими дужками"
+          },
+          {
+            id: "c",
+            text: "Button(root, text=\"Завершити зміну\", command=\"save_shift()\") — у вигляді рядка в лапках"
+          }
+        ],
+        correctOption: "a",
+        feedbackCorrect:
+          "Правильно! Ми передаємо саме функцію/метод як обробник (без круглих дужок), щоб tkinter викликав її тоді, коли відбудеться подія натискання кнопки.",
+        feedbackWrong:
+          "Уважно з круглими дужками! Запис save_shift() викликає функцію негайно під час створення кнопки, а не під час кліку.",
+        theory:
+          "У бібліотеці <code>tkinter</code> кожен графічний компонент (віджет) є об’єктом відповідного класу, наприклад <code>Button</code>. Параметр <code>command</code> пов’язує подію натискання кнопки з функцією або методом-обробником. Щоб обробник спрацював саме під час кліку, передають ім’я функції/методу без круглих дужок, а цикл обробки подій запускають методом <code>mainloop()</code>.",
+        solutionSteps: [
+          "<strong>Крок 1:</strong> Імпортуємо модуль <code>tkinter</code>.",
+          "<strong>Крок 2:</strong> Описуємо функцію-обробник <code>save_shift()</code>, яка виконує потрібну дію при натисканні.",
+          "<strong>Крок 3:</strong> Створюємо вікно <code>root = Tk()</code> та віджет кнопки <code>Button(..., command=save_shift)</code> без дужок після <code>save_shift</code>.",
+          "<strong>Крок 4:</strong> Розміщуємо кнопку (<code>pack()</code>) і запускаємо цикл обробки подій <code>root.mainloop()</code>."
+        ],
+        code: `<span class="kw">from</span> tkinter <span class="kw">import</span> *
+
+<span class="kw">def</span> <span class="fn">save_shift</span>():
+    <span class="fn">print</span>(<span class="str">"Звіт за зміну збережено!"</span>)
+
+root = <span class="cls">Tk</span>()
+root.title(<span class="str">"Облік зміни"</span>)
+
+<span class="cm"># Передаємо посилання на обробник без круглих дужок</span>
+btn = <span class="cls">Button</span>(root, text=<span class="str">"Завершити зміну"</span>, command=save_shift)
+btn.pack(padx=<span class="num">20</span>, pady=<span class="num">20</span>)
+
+root.mainloop()`,
+        selfCheckQuestion: "Питання для самоперевірки: Що станеться, якщо написати command=save_shift() із дужками?",
+        selfCheckAnswer:
+          "<strong>Відповідь:</strong> Функція викличеться одразу під час створення віджета кнопки, а при подальшому натисканні на кнопку вона вже не буде прив’язана як обробник."
+      },
+      {
+        id: 5,
+        shortTitle: "Задача 5",
+        skillTag: "Подія миші • <Button-1> • event.x, event.y",
+        title: "Координати події event.x та event.y на полі",
+        situation:
+          "У проєкті інтерактивної карти шкільного подвір’я користувач клацає лівою кнопкою миші на полотні (Canvas). Програма має визначити координати місця кліку.",
+        question:
+          "Яка комбінація події та властивостей об’єкта <code>event</code> коректно фіксує клік лівою кнопкою миші та координати точки?",
+        interactiveType: "choice",
+        options: [
+          {
+            id: "a",
+            text: "Подія '<Button-1>' і координати event.x та event.y усередині обробника on_click(event)"
+          },
+          {
+            id: "b",
+            text: "Подія '<KeyPress>' і координати event.width та event.height"
+          },
+          {
+            id: "c",
+            text: "Подія '<Button-1>' і координати event.left та event.top"
+          }
+        ],
+        correctOption: "a",
+        feedbackCorrect:
+          "Вірно! Метод bind('<Button-1>', handler) прив’язує клік лівою кнопкою миші, а об’єкт event передає координати курсора event.x та event.y.",
+        feedbackWrong:
+          "Згадайте властивості об’єкта події миші в tkinter: для горизонтальної та вертикальної координат кліку використовують event.x і event.y.",
+        theory:
+          "<strong>Подія</strong> — це зафіксована дія користувача або зміна стану програми, на яку реагує об’єкт. У <code>tkinter</code> метод <code>bind()</code> зв’язує подію (наприклад, <code>'&lt;Button-1&gt;'</code> — натискання лівої кнопки миші) з функцією або методом-обробником, який приймає аргумент <code>event</code>. Через цей об’єкт доступні координати місця натискання: <code>event.x</code> і <code>event.y</code>.",
+        solutionSteps: [
+          "<strong>Крок 1:</strong> Створюємо вікно та полотно <code>Canvas</code>.",
+          "<strong>Крок 2:</strong> Описуємо функцію-обробник <code>on_click(event)</code>, яка зчитує <code>event.x</code> та <code>event.y</code>.",
+          "<strong>Крок 3:</strong> Прив’язуємо подію <code>'&lt;Button-1&gt;'</code> до полотна через <code>canvas.bind('&lt;Button-1&gt;', on_click)</code>.",
+          "<strong>Крок 4:</strong> Під час кліку мишею <code>tkinter</code> автоматично передає об’єкт <code>event</code> у функцію."
+        ],
+        code: `<span class="kw">from</span> tkinter <span class="kw">import</span> *
+
+<span class="kw">def</span> <span class="fn">on_click</span>(event):
+    <span class="fn">print</span>(<span class="str">f"Клік за координатами: x={event.x}, y={event.y}"</span>)
+    <span class="cm"># Можна намалювати мітку у точці кліку</span>
+    canvas.create_oval(event.x - <span class="num">5</span>, event.y - <span class="num">5</span>, event.x + <span class="num">5</span>, event.y + <span class="num">5</span>, fill=<span class="str">"sky blue"</span>)
+
+root = <span class="cls">Tk</span>()
+canvas = <span class="cls">Canvas</span>(root, width=<span class="num">400</span>, height=<span class="num">300</span>, bg=<span class="str">"white"</span>)
+canvas.pack()
+
+canvas.bind(<span class="str">"&lt;Button-1&gt;"</span>, on_click)
+root.mainloop()`,
+        selfCheckQuestion: "Питання для самоперевірки: Яка властивість об’єкта event відповідає за координату по вертикалі?",
+        selfCheckAnswer:
+          "<strong>Відповідь:</strong> За вертикальну координату відповідає <code>event.y</code>, а за горизонтальну — <code>event.x</code>."
+      },
+      {
+        id: 6,
+        shortTitle: "Задача 6",
+        skillTag: "Стан об’єкта • is_available • Список об’єктів",
+        title: "Зміна стану об’єкта та список об’єктів",
+        situation:
+          "У шкільній бібліотеці є кілька книг (об’єктів класу Book). Коли учень бере книгу, її доступність має змінитися з True на False. Як зручно зберігати й обробляти кілька книг?",
+        question:
+          "Що є правильним підходом для зміни стану окремої книги та роботи з усіма книгами бібліотеки?",
+        interactiveType: "choice",
+        options: [
+          {
+            id: "a",
+            text: "Змінювати атрибут self.is_available у методі конкретного об’єкта книги, а всі екземпляри об’єднати у список і перебирати циклом for"
+          },
+          {
+            id: "b",
+            text: "Створити одну спільну змінну is_available поза класом, щоб вона змінювалася одразу для всіх книг разом"
+          },
+          {
+            id: "c",
+            text: "Видаляти об’єкт книги з пам’яті щоразу, коли її хтось бере почитати"
+          }
+        ],
+        correctOption: "a",
+        feedbackCorrect:
+          "Саме так! Кожен об’єкт книги зберігає власний стан (is_available), а список об’єктів дозволяє зручно перебирати каталог у циклі.",
+        feedbackWrong:
+          "Подумайте: якщо змінити стан однієї книги, інші книги в бібліотеці мають залишатися зі своїм власним станом доступності.",
+        theory:
+          "Стан об’єкта визначається значеннями його атрибутів у певний момент часу. Виклик методу може змінювати ці атрибути, що впливає на подальшу роботу програми. Об’єднання однотипних об’єктів у список (масив об’єктів) дає змогу зручно опрацьовувати їх у циклах.",
+        solutionSteps: [
+          "<strong>Крок 1:</strong> Створюємо клас <code>Book</code> з атрибутами <code>title</code> та <code>is_available = True</code>.",
+          "<strong>Крок 2:</strong> Додаємо метод <code>borrow(self)</code>, який переводить <code>self.is_available</code> у стан <code>False</code>, якщо книга вільна.",
+          "<strong>Крок 3:</strong> Створюємо кілька екземплярів <code>Book</code> та об’єднуємо їх у список <code>catalog</code>.",
+          "<strong>Крок 4:</strong> Проходимо по списку циклом <code>for book in catalog:</code> для перевірки доступності кожної книги."
+        ],
+        code: `<span class="kw">class</span> <span class="cls">Book</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="self-kw">self</span>, title, is_available=<span class="kw">True</span>):
+        <span class="self-kw">self</span>.title = title
+        <span class="self-kw">self</span>.is_available = is_available
+
+    <span class="kw">def</span> <span class="fn">borrow</span>(<span class="self-kw">self</span>):
+        <span class="kw">if</span> <span class="self-kw">self</span>.is_available:
+            <span class="self-kw">self</span>.is_available = <span class="kw">False</span>
+            <span class="kw">return</span> <span class="str">f"Книгу «{self.title}» видано."</span>
+        <span class="kw">return</span> <span class="str">f"Книга «{self.title}» уже зайнята."</span>
+
+catalog = [
+    <span class="cls">Book</span>(<span class="str">"Інформатика. 10 клас"</span>),
+    <span class="cls">Book</span>(<span class="str">"Основи Python"</span>),
+    <span class="cls">Book</span>(<span class="str">"Алгоритми та моделі"</span>)
+]
+
+<span class="fn">print</span>(catalog[<span class="num">0</span>].borrow())
+
+<span class="kw">for</span> book <span class="kw">in</span> catalog:
+    status = <span class="str">"Доступна"</span> <span class="kw">if</span> book.is_available <span class="kw">else</span> <span class="str">"Видана"</span>
+    <span class="fn">print</span>(<span class="str">f"{book.title}: {status}"</span>)`,
+        selfCheckQuestion: "Питання для самоперевірки: Чому видача першої книги не робить недоступними інші книги в списку?",
+        selfCheckAnswer:
+          "<strong>Відповідь:</strong> Бо атрибут <code>self.is_available</code> належить кожному екземпляру окремо, а не змінює стан інших об’єктів."
+      },
+      {
+        id: 7,
+        shortTitle: "Задача 7",
+        skillTag: "Налагодження ООП-коду • self.count",
+        title: "Налагодження ООП-коду з подією",
+        situation:
+          "Учень написав клас Counter для підрахунку кліків, але під час виклику increment() програма видає помилку AttributeError.",
+        question:
+          "Який рядок коду містить помилку та на що його потрібно виправити?",
+        interactiveType: "choice",
+        options: [
+          {
+            id: "a",
+            text: "У методі __init__ замість count = 0 потрібно написати self.count = 0, щоб створити атрибут об’єкта"
+          },
+          {
+            id: "b",
+            text: "У методі increment(self) потрібно замінити self.count += 1 на count = count + 1"
+          },
+          {
+            id: "c",
+            text: "У методі __init__ потрібно видалити параметр self"
+          }
+        ],
+        correctOption: "a",
+        feedbackCorrect:
+          "Відмінне налагодження! Запис count = 0 створював лише локальну змінну всередині __init__, тому звернення self.count у increment() викликало AttributeError.",
+        feedbackWrong:
+          "Подивіться уважно на конструктор __init__: чи зберігається там count як атрибут екземпляра через self?",
+        theory:
+          "Уміння аналізувати та виправляти помилки в ООП-коді є ключовою практичною навичкою. Якщо в <code>__init__</code> написати звичайне присвоювання без <code>self.</code>, змінна буде локальною і зникне після завершення конструктора. Атрибут екземпляра створюється саме через <code>self.назва_атрибута</code>.",
+        solutionSteps: [
+          "<strong>Крок 1 (Аналіз помилки):</strong> у <code>__init__</code> написано <code>count = 0</code> — це локальна змінна, а не атрибут об’єкта.",
+          "<strong>Крок 2 (Причина AttributeError):</strong> коли викликається <code>increment()</code>, Python шукає <code>self.count</code> на об’єкті, але не знаходить його.",
+          "<strong>Крок 3 (Виправлення):</strong> задаємо <code>self.count = 0</code> у конструкторі <code>__init__</code>.",
+          "<strong>Крок 4 (Перевірка роботи з подією):</strong> тепер метод <code>counter.increment</code> можна безпечно прив’язати до події (наприклад, до кнопки в <code>tkinter</code>)."
+        ],
+        code: `<span class="kw">class</span> <span class="cls">Counter</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(<span class="self-kw">self</span>):
+        <span class="cm"># Виправлено: створюємо атрибут екземпляра через self</span>
+        <span class="self-kw">self</span>.count = <span class="num">0</span>
+
+    <span class="kw">def</span> <span class="fn">increment</span>(<span class="self-kw">self</span>):
+        <span class="self-kw">self</span>.count += <span class="num">1</span>
+        <span class="kw">return</span> <span class="self-kw">self</span>.count
+
+counter = <span class="cls">Counter</span>()
+<span class="fn">print</span>(counter.increment())  <span class="cm"># 1</span>
+<span class="fn">print</span>(counter.increment())  <span class="cm"># 2</span>`,
+        selfCheckQuestion: "Питання для самоперевірки: Який виняток виникав у початковому коді при виклику increment()?",
+        selfCheckAnswer:
+          "<strong>Відповідь:</strong> Виникав <code>AttributeError</code>, оскільки атрибут <code>count</code> не був визначений на об’єкті через <code>self.count</code>."
+      }
+    ];
+
+    const STORAGE_KEY = "oop_trainer_10_nush_state_v1";
+
+    /**
+     * Початковий стан тренажера.
+     */
+    function getDefaultState() {
+      return {
+        currentView: 1, // 1..7 — номер задачі, або "summary" — підсумок та самооцінювання
+        completedTasks: {}, // { [taskId]: boolean }
+        answers: {}, // збережені відповіді на інтерактивні завдання
+        openPanels: {
+          // { [taskId]: { theory: bool, solution: bool, check: bool, answerShown: bool } }
+        },
+        selfAssessment: {
+          // { [taskId]: "confident" | "review" | null }
+        }
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...getDefaultState(),
+          ...parsed,
+          completedTasks: parsed.completedTasks || {},
+          answers: parsed.answers || {},
+          openPanels: parsed.openPanels || {},
+          selfAssessment: parsed.selfAssessment || {}
+        };
+      } catch (err) {
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ігноруємо помилки сховища у приватному режимі
+      }
+    }
+
+    function ensurePanels(taskId) {
+      if (!state.openPanels[taskId]) {
+        state.openPanels[taskId] = {
+          theory: false,
+          solution: false,
+          check: false,
+          answerShown: false
+        };
+      }
+      return state.openPanels[taskId];
+    }
+
+    /**
+     * Оновлення прогрес-бару та верхньої навігації.
+     */
+    function renderHeaderAndNav() {
+      const total = TASKS.length;
+      const doneCount = TASKS.filter(t => !!state.completedTasks[t.id]).length;
+      const pct = Math.round((doneCount / total) * 100);
+
+      document.getElementById("progressText").textContent = `${doneCount} / ${total} (${pct}%)`;
+      document.getElementById("progressBar").style.width = `${pct}%`;
+
+      const nav = document.getElementById("taskNav");
+      nav.innerHTML = "";
+
+      TASKS.forEach(task => {
+        const isActive = state.currentView === task.id;
+        const isDone = !!state.completedTasks[task.id];
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = [
+          "shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer border",
+          isActive
+            ? "bg-sky-600 text-white border-sky-600 shadow-xs"
+            : isDone
+            ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
+            : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+        ].join(" ");
+
+        const badge = isDone
+          ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[11px] font-bold ${isActive ? "bg-white text-sky-700" : "bg-emerald-600 text-white"}">✓</span>`
+          : `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full text-[11px] font-bold ${isActive ? "bg-sky-500 text-white" : "bg-slate-200 text-slate-700"}">${task.id}</span>`;
+
+        btn.innerHTML = `${badge}<span>${task.shortTitle}</span>`;
+        btn.addEventListener("click", () => {
+          state.currentView = task.id;
+          saveState();
+          renderApp();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+        nav.appendChild(btn);
+      });
+
+      // Вкладка підсумку та самооцінювання
+      const summaryBtn = document.createElement("button");
+      const isSummaryActive = state.currentView === "summary";
+      summaryBtn.type = "button";
+      summaryBtn.className = [
+        "shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer border ml-auto",
+        isSummaryActive
+          ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+          : "bg-indigo-50/70 text-indigo-800 border-indigo-200 hover:bg-indigo-100"
+      ].join(" ");
+      summaryBtn.innerHTML = `<span>Підсумок і самооцінювання</span>`;
+      summaryBtn.addEventListener("click", () => {
+        state.currentView = "summary";
+        saveState();
+        renderApp();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      nav.appendChild(summaryBtn);
+    }
+
+    /**
+     * Рендер інтерактивного блоку залежно від типу задачі.
+     */
+    function renderInteractiveBlock(task) {
+      const savedAnswer = state.answers[task.id];
+
+      if (task.interactiveType === "choice") {
+        const selectedId = savedAnswer?.selectedId || null;
+        const checked = !!savedAnswer?.checked;
+        const isCorrect = checked && selectedId === task.correctOption;
+
+        return `
+          <div class="bg-sky-50/60 border border-sky-200/80 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Інтерактивне завдання</span>
+              ${state.completedTasks[task.id] ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">Зараховано</span>` : ""}
+            </div>
+            <p class="font-semibold text-slate-900 mb-3.5">${task.question}</p>
+
+            <div class="space-y-2.5" id="choiceGroup_${task.id}">
+              ${task.options.map(opt => {
+                const isSelected = selectedId === opt.id;
+                let borderStyle = "border-slate-200 bg-white hover:border-sky-300";
+                if (checked && isSelected && opt.id === task.correctOption) {
+                  borderStyle = "border-emerald-500 bg-emerald-50/80 ring-1 ring-emerald-500";
+                } else if (checked && isSelected && opt.id !== task.correctOption) {
+                  borderStyle = "border-rose-400 bg-rose-50/80 ring-1 ring-rose-400";
+                } else if (isSelected) {
+                  borderStyle = "border-sky-500 bg-sky-50 ring-1 ring-sky-500";
+                }
+
+                return `
+                  <label class="flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition ${borderStyle}">
+                    <input
+                      type="radio"
+                      name="choice_${task.id}"
+                      value="${opt.id}"
+                      ${isSelected ? "checked" : ""}
+                      class="mt-1 h-4 w-4 text-sky-600 border-slate-300 focus:ring-sky-500 cursor-pointer"
+                    />
+                    <span class="text-sm text-slate-800 leading-relaxed">${opt.text}</span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                id="checkChoiceBtn_${task.id}"
+                class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 active:scale-[0.99] transition cursor-pointer shadow-xs"
+              >
+                Перевірити відповідь
+              </button>
+            </div>
+
+            ${checked ? `
+              <div class="mt-4 p-3.5 rounded-xl border text-sm leading-relaxed ${isCorrect ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-amber-50 border-amber-300 text-amber-950"}">
+                <p class="font-semibold mb-0.5">${isCorrect ? "✓ Правильно!" : "Підказка для перевірки:"}</p>
+                <p>${isCorrect ? task.feedbackCorrect : task.feedbackWrong}</p>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      if (task.interactiveType === "order") {
+        // Поточний порядок елементів: або збережений користувачем, або початковий перемішаний
+        const currentOrderIds = savedAnswer?.orderIds || ["step3", "step1", "step4", "step2"];
+        const checked = !!savedAnswer?.checked;
+        const isCorrect = checked && JSON.stringify(currentOrderIds) === JSON.stringify(task.correctOrder);
+
+        const itemMap = Object.fromEntries(task.orderItems.map(item => [item.id, item]));
+
+        return `
+          <div class="bg-sky-50/60 border border-sky-200/80 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Інтерактивне упорядкування</span>
+              ${state.completedTasks[task.id] ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">Зараховано</span>` : ""}
+            </div>
+            <p class="font-semibold text-slate-900 mb-3.5">${task.question}</p>
+
+            <div class="space-y-2.5">
+              ${currentOrderIds.map((id, idx) => {
+                const item = itemMap[id];
+                const isRightPos = checked && task.correctOrder[idx] === id;
+
+                return `
+                  <div class="flex items-center justify-between gap-3 p-3 rounded-xl border bg-white ${checked ? (isRightPos ? "border-emerald-400 bg-emerald-50/40" : "border-amber-300 bg-amber-50/40") : "border-slate-200"}">
+                    <div class="flex items-center gap-3">
+                      <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                      <span class="text-sm text-slate-800">${item.label}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        data-move="up"
+                        data-index="${idx}"
+                        ${idx === 0 ? "disabled" : ""}
+                        class="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer text-xs font-bold"
+                        title="Перемістити вище"
+                      >↑</button>
+                      <button
+                        type="button"
+                        data-move="down"
+                        data-index="${idx}"
+                        ${idx === currentOrderIds.length - 1 ? "disabled" : ""}
+                        class="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer text-xs font-bold"
+                        title="Перемістити нижче"
+                      >↓</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                id="checkOrderBtn_${task.id}"
+                class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 active:scale-[0.99] transition cursor-pointer shadow-xs"
+              >
+                Перевірити порядок
+              </button>
+            </div>
+
+            ${checked ? `
+              <div class="mt-4 p-3.5 rounded-xl border text-sm leading-relaxed ${isCorrect ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-amber-50 border-amber-300 text-amber-950"}">
+                <p class="font-semibold mb-0.5">${isCorrect ? "✓ Правильна послідовність!" : "Спробуйте скоригувати порядок:"}</p>
+                <p>${isCorrect ? task.feedbackCorrect : task.feedbackWrong}</p>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      if (task.interactiveType === "match") {
+        const selections = savedAnswer?.selections || {};
+        const checked = !!savedAnswer?.checked;
+        const allCorrect = checked && task.matchPairs.every(p => selections[p.id] === p.correct);
+
+        return `
+          <div class="bg-sky-50/60 border border-sky-200/80 rounded-2xl p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Інтерактивне розкладання за моделлю ООП</span>
+              ${state.completedTasks[task.id] ? `<span class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">Зараховано</span>` : ""}
+            </div>
+            <p class="font-semibold text-slate-900 mb-3.5">${task.question}</p>
+
+            <div class="space-y-3">
+              ${task.matchPairs.map(pair => {
+                const chosen = selections[pair.id] || "";
+                const pairCorrect = checked && chosen === pair.correct;
+
+                return `
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl border bg-white ${checked ? (pairCorrect ? "border-emerald-400 bg-emerald-50/40" : "border-rose-300 bg-rose-50/40") : "border-slate-200"}">
+                    <span class="text-sm font-semibold text-slate-900">${pair.prompt}</span>
+                    <select
+                      data-pair-id="${pair.id}"
+                      class="sm:w-72 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 cursor-pointer"
+                    >
+                      <option value="">— Оберіть категорію —</option>
+                      ${pair.options.map(opt => `
+                        <option value="${opt}" ${chosen === opt ? "selected" : ""}>${opt}</option>
+                      `).join("")}
+                    </select>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                id="checkMatchBtn_${task.id}"
+                class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 active:scale-[0.99] transition cursor-pointer shadow-xs"
+              >
+                Перевірити розкладання
+              </button>
+            </div>
+
+            ${checked ? `
+              <div class="mt-4 p-3.5 rounded-xl border text-sm leading-relaxed ${allCorrect ? "bg-emerald-50 border-emerald-300 text-emerald-900" : "bg-amber-50 border-amber-300 text-amber-950"}">
+                <p class="font-semibold mb-0.5">${allCorrect ? "✓ Усі елементи визначено вірно!" : "Є неточності у виборі:"}</p>
+                <p>${allCorrect ? task.feedbackCorrect : task.feedbackWrong}</p>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      return "";
+    }
+
+    /**
+     * Прив’язка обробників подій для інтерактивного блоку поточної задачі.
+     */
+    function bindInteractiveEvents(task) {
+      if (task.interactiveType === "choice") {
+        const btn = document.getElementById(`checkChoiceBtn_${task.id}`);
+        if (btn) {
+          btn.addEventListener("click", () => {
+            const selectedInput = document.querySelector(`input[name="choice_${task.id}"]:checked`);
+            if (!selectedInput) {
+              state.answers[task.id] = { selectedId: null, checked: true };
+              saveState();
+              renderApp();
+              return;
+            }
+            const selectedId = selectedInput.value;
+            const isCorrect = selectedId === task.correctOption;
+            state.answers[task.id] = { selectedId, checked: true };
+            if (isCorrect) {
+              state.completedTasks[task.id] = true;
+            }
+            saveState();
+            renderApp();
+          });
+        }
+      }
+
+      if (task.interactiveType === "order") {
+        const currentOrderIds = state.answers[task.id]?.orderIds || ["step3", "step1", "step4", "step2"];
+        document.querySelectorAll("button[data-move]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const dir = btn.getAttribute("data-move");
+            const idx = Number(btn.getAttribute("data-index"));
+            const nextArr = [...currentOrderIds];
+            if (dir === "up" && idx > 0) {
+              [nextArr[idx - 1], nextArr[idx]] = [nextArr[idx], nextArr[idx - 1]];
+            } else if (dir === "down" && idx < nextArr.length - 1) {
+              [nextArr[idx + 1], nextArr[idx]] = [nextArr[idx], nextArr[idx + 1]];
+            }
+            state.answers[task.id] = { orderIds: nextArr, checked: false };
+            saveState();
+            renderApp();
+          });
+        });
+
+        const checkBtn = document.getElementById(`checkOrderBtn_${task.id}`);
+        if (checkBtn) {
+          checkBtn.addEventListener("click", () => {
+            const isCorrect = JSON.stringify(currentOrderIds) === JSON.stringify(task.correctOrder);
+            state.answers[task.id] = { orderIds: currentOrderIds, checked: true };
+            if (isCorrect) {
+              state.completedTasks[task.id] = true;
+            }
+            saveState();
+            renderApp();
+          });
+        }
+      }
+
+      if (task.interactiveType === "match") {
+        const selections = { ...(state.answers[task.id]?.selections || {}) };
+        document.querySelectorAll(`select[data-pair-id]`).forEach(sel => {
+          sel.addEventListener("change", () => {
+            selections[sel.getAttribute("data-pair-id")] = sel.value;
+            state.answers[task.id] = { selections, checked: false };
+            saveState();
+          });
+        });
+
+        const checkBtn = document.getElementById(`checkMatchBtn_${task.id}`);
+        if (checkBtn) {
+          checkBtn.addEventListener("click", () => {
+            const isCorrect = task.matchPairs.every(p => selections[p.id] === p.correct);
+            state.answers[task.id] = { selections, checked: true };
+            if (isCorrect) {
+              state.completedTasks[task.id] = true;
+            }
+            saveState();
+            renderApp();
+          });
+        }
+      }
+    }
+
+    /**
+     * Рендер картки однієї задачі з кнопками розкриття теорії, розв’язку та самоперевірки.
+     */
+    function renderTaskView(task) {
+      const panels = ensurePanels(task.id);
+      const prevTask = TASKS.find(t => t.id === task.id - 1);
+      const nextTask = TASKS.find(t => t.id === task.id + 1);
+
+      return `
+        <article class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+          <!-- Шапка задачі -->
+          <div class="p-5 sm:p-7 border-b border-slate-100 bg-gradient-to-b from-slate-50/70 to-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                ${task.shortTitle} з ${TASKS.length}
+              </span>
+              <span class="text-xs font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
+                ${task.skillTag}
+              </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-3">${task.title}</h2>
+
+            <div class="bg-amber-50/60 border-l-4 border-amber-400 rounded-r-xl p-4 text-slate-800 text-sm sm:text-base leading-relaxed">
+              <span class="font-bold text-amber-900">Компетентнісна ситуація: </span>
+              <span>${task.situation}</span>
+            </div>
+          </div>
+
+          <!-- Основний зміст задачі -->
+          <div class="p-5 sm:p-7 space-y-6">
+            ${renderInteractiveBlock(task)}
+
+            <!-- Кнопки розкриття/приховування блоків -->
+            <div class="pt-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                Додаткові навчальні матеріали та перевірка
+              </p>
+              <div class="flex flex-wrap gap-2.5 sm:gap-3">
+                <button
+                  type="button"
+                  id="toggleTheoryBtn_${task.id}"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold border transition cursor-pointer flex items-center gap-2 ${
+                    panels.theory
+                      ? "bg-slate-800 text-white border-slate-800"
+                      : "bg-white text-slate-800 border-slate-300 hover:bg-slate-50"
+                  }"
+                >
+                  <span>${panels.theory ? "Приховати" : "Показати"} «Пояснення та теорія»</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="toggleSolutionBtn_${task.id}"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold border transition cursor-pointer flex items-center gap-2 ${
+                    panels.solution
+                      ? "bg-emerald-700 text-white border-emerald-700"
+                      : "bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50"
+                  }"
+                >
+                  <span>${panels.solution ? "Приховати" : "Показати"} «Покроковий розв’язок»</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="toggleCheckBtn_${task.id}"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold border transition cursor-pointer flex items-center gap-2 ${
+                    panels.check
+                      ? "bg-indigo-700 text-white border-indigo-700"
+                      : "bg-white text-indigo-800 border-indigo-300 hover:bg-indigo-50"
+                  }"
+                >
+                  <span>${panels.check ? "Приховати" : "Показати"} «Самоперевірка»</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Блок 1: Пояснення та теорія -->
+            ${panels.theory ? `
+              <section class="collapse-panel bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+                <h3 class="text-base font-bold text-slate-900 mb-2">Пояснення та теорія</h3>
+                <p class="text-sm sm:text-base text-slate-700 leading-relaxed">${task.theory}</p>
+              </section>
+            ` : ""}
+
+            <!-- Блок 2: Покроковий розв’язок + код Python -->
+            ${panels.solution ? `
+              <section class="collapse-panel bg-emerald-50/50 border border-emerald-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                <h3 class="text-base font-bold text-emerald-950">Покроковий розв’язок</h3>
+                <ul class="space-y-2 text-sm sm:text-base text-slate-800 leading-relaxed list-disc pl-5">
+                  ${task.solutionSteps.map(step => `<li>${step}</li>`).join("")}
+                </ul>
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Приклад коду на Python</span>
+                    <span class="text-xs text-slate-500 font-mono-code">Python 3</span>
+                  </div>
+                  <pre class="code-block"><code>${task.code}</code></pre>
+                </div>
+              </section>
+            ` : ""}
+
+            <!-- Блок 3: Самоперевірка -->
+            ${panels.check ? `
+              <section class="collapse-panel bg-indigo-50/50 border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                <h3 class="text-base font-bold text-indigo-950">Самоперевірка</h3>
+                <p class="text-sm sm:text-base font-medium text-slate-800">${task.selfCheckQuestion}</p>
+                <button
+                  type="button"
+                  id="revealSelfCheckBtn_${task.id}"
+                  class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer"
+                >
+                  ${panels.answerShown ? "Сховати відповідь" : "Перевірити себе"}
+                </button>
+                ${panels.answerShown ? `
+                  <div class="p-3.5 rounded-xl bg-white border border-indigo-200 text-sm text-slate-800 leading-relaxed">
+                    ${task.selfCheckAnswer}
+                  </div>
+                ` : ""}
+              </section>
+            ` : ""}
+
+            <!-- Нижня навігація між задачами -->
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              ${prevTask ? `
+                <button
+                  type="button"
+                  id="prevTaskBtn"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition cursor-pointer"
+                >
+                  ← ${prevTask.shortTitle}
+                </button>
+              ` : `<div></div>`}
+
+              ${nextTask ? `
+                <button
+                  type="button"
+                  id="nextTaskBtn"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 transition cursor-pointer shadow-xs"
+                >
+                  ${nextTask.shortTitle} →
+                </button>
+              ` : `
+                <button
+                  type="button"
+                  id="goSummaryBtn"
+                  class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer shadow-xs"
+                >
+                  До панелі самооцінювання →
+                </button>
+              `}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    /**
+     * Рендер панелі самооцінювання та підсумків.
+     */
+    function renderSummaryView() {
+      const doneCount = TASKS.filter(t => !!state.completedTasks[t.id]).length;
+      const confidentCount = TASKS.filter(t => state.selfAssessment[t.id] === "confident").length;
+      const reviewCount = TASKS.filter(t => state.selfAssessment[t.id] === "review").length;
+
+      return `
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-xs p-5 sm:p-7 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div>
+              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 mb-2">
+                Рефлексія та самооцінювання
+              </span>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Підсумкова панель самооцінювання</h2>
+              <p class="text-sm text-slate-600 mt-1">
+                Оцініть свій рівень впевненості з кожної компетентнісної задачі та визначте теми для повторення.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-center">
+                <div class="text-lg font-extrabold text-sky-700">${doneCount}/${TASKS.length}</div>
+                <div class="text-[11px] font-semibold text-sky-800">Задач виконано</div>
+              </div>
+              <div class="px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+                <div class="text-lg font-extrabold text-emerald-700">${confidentCount}</div>
+                <div class="text-[11px] font-semibold text-emerald-800">Впевнено</div>
+              </div>
+              <div class="px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-center">
+                <div class="text-lg font-extrabold text-amber-700">${reviewCount}</div>
+                <div class="text-[11px] font-semibold text-amber-800">Повторити</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-3 pr-4">Задача</th>
+                  <th class="py-3 px-4">Ключове вміння</th>
+                  <th class="py-3 px-4">Статус перевірки</th>
+                  <th class="py-3 pl-4">Самооцінювання</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${TASKS.map(t => {
+                  const isDone = !!state.completedTasks[t.id];
+                  const rating = state.selfAssessment[t.id] || null;
+
+                  return `
+                    <tr class="hover:bg-slate-50/70 transition">
+                      <td class="py-3.5 pr-4 font-semibold text-slate-900">
+                        <button
+                          type="button"
+                          data-open-task="${t.id}"
+                          class="text-left text-sky-700 hover:underline cursor-pointer"
+                        >
+                          ${t.shortTitle}: ${t.title}
+                        </button>
+                      </td>
+                      <td class="py-3.5 px-4 text-slate-600">${t.skillTag}</td>
+                      <td class="py-3.5 px-4">
+                        ${isDone
+                          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">✓ Виконано</span>`
+                          : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">Очікує перевірки</span>`
+                        }
+                      </td>
+                      <td class="py-3.5 pl-4">
+                        <div class="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            data-assess-task="${t.id}"
+                            data-assess-val="confident"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                              rating === "confident"
+                                ? "bg-emerald-600 text-white border-emerald-600"
+                                : "bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 hover:text-emerald-800"
+                            }"
+                          >
+                            Впевнено
+                          </button>
+                          <button
+                            type="button"
+                            data-assess-task="${t.id}"
+                            data-assess-val="review"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+                              rating === "review"
+                                ? "bg-amber-500 text-white border-amber-500"
+                                : "bg-white text-slate-700 border-slate-300 hover:bg-amber-50 hover:text-amber-900"
+                            }"
+                          >
+                            Потрібно повторити
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+            <button
+              type="button"
+              id="backToFirstBtn"
+              class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition cursor-pointer"
+            >
+              ← Повернутися до Задачі 1
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    /**
+     * Головна функція рендерингу застосунку.
+     */
+    function renderApp() {
+      renderHeaderAndNav();
+      const container = document.getElementById("appContainer");
+
+      if (state.currentView === "summary") {
+        container.innerHTML = renderSummaryView();
+
+        document.querySelectorAll("button[data-open-task]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.currentView = Number(btn.getAttribute("data-open-task"));
+            saveState();
+            renderApp();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        });
+
+        document.querySelectorAll("button[data-assess-task]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const taskId = Number(btn.getAttribute("data-assess-task"));
+            const val = btn.getAttribute("data-assess-val");
+            state.selfAssessment[taskId] = state.selfAssessment[taskId] === val ? null : val;
+            saveState();
+            renderApp();
+          });
+        });
+
+        const backBtn = document.getElementById("backToFirstBtn");
+        if (backBtn) {
+          backBtn.addEventListener("click", () => {
+            state.currentView = 1;
+            saveState();
+            renderApp();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        }
+        return;
+      }
+
+      const task = TASKS.find(t => t.id === state.currentView) || TASKS[0];
+      container.innerHTML = renderTaskView(task);
+
+      // Прив’язка інтерактивних подій задачі
+      bindInteractiveEvents(task);
+
+      // Прив’язка кнопок розкриття/приховування блоків
+      const panels = ensurePanels(task.id);
+
+      document.getElementById(`toggleTheoryBtn_${task.id}`)?.addEventListener("click", () => {
+        panels.theory = !panels.theory;
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById(`toggleSolutionBtn_${task.id}`)?.addEventListener("click", () => {
+        panels.solution = !panels.solution;
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById(`toggleCheckBtn_${task.id}`)?.addEventListener("click", () => {
+        panels.check = !panels.check;
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById(`revealSelfCheckBtn_${task.id}`)?.addEventListener("click", () => {
+        panels.answerShown = !panels.answerShown;
+        saveState();
+        renderApp();
+      });
+
+      // Навігація вперед / назад
+      document.getElementById("prevTaskBtn")?.addEventListener("click", () => {
+        state.currentView = Math.max(1, task.id - 1);
+        saveState();
+        renderApp();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      document.getElementById("nextTaskBtn")?.addEventListener("click", () => {
+        state.currentView = Math.min(TASKS.length, task.id + 1);
+        saveState();
+        renderApp();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      document.getElementById("goSummaryBtn")?.addEventListener("click", () => {
+        state.currentView = "summary";
+        saveState();
+        renderApp();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    // Скидання прогресу (без alert/confirm)
+    document.getElementById("resetProgressBtn").addEventListener("click", () => {
+      state = getDefaultState();
+      saveState();
+      renderApp();
+    });
+
+    // Перший запуск
+    renderApp();
+  </script>
+</body>
+</html>
